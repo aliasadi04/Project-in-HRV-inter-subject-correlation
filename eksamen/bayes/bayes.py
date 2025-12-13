@@ -166,54 +166,130 @@ cdf_diff_light_mongo_unripe = lambda a, b: scipy.stats.norm.cdf(b, p_light_mongo
 cdf_diff_light_chakava_ripe = lambda a, b: scipy.stats.norm.cdf(b, p_light_chakava_ripe, p_light_chakava_ripe_std) - scipy.stats.norm.cdf(a, p_light_chakava_ripe, p_light_chakava_ripe_std)
 cdf_diff_light_chakava_unripe = lambda a, b: scipy.stats.norm.cdf(b, p_light_chakava_unripe, p_light_chakava_unripe_std) - scipy.stats.norm.cdf(a, p_light_chakava_unripe, p_light_chakava_unripe_std)
 
+"""
+Bayesian calculation of P(Ripe | wavelength in [540,550])
 
-# P(Ripe | Wavelength(540-550)) = P(Wavelength(540-550) | Ripe) * P(Ripe) / P(Wavelength(540-550))
+We have three fruit types (Juju, Mongo, Chakava) with priors p_juju, p_mongo, p_chakava.
+Each fruit type can be ripe or unripe with given probabilities.
+Each (type, ripe/unripe) combination has a Gaussian wavelength distribution.
 
-# Finding P(Wavelength(540-550) | Ripe) = P(Wavelength(540-550) | Ripe, Juju) * P(Juju | Ripe) + P(Wavelength(540-550) | Ripe, Mongo) * P(Mongo | Ripe) + P(Wavelength(540-550) | Ripe, Chakava) * P(Chakava | Ripe)
-# Juju, P(Wavelength(540-550) | Ripe, Juju)
-p_540to550_given_ripe_juju = cdf_diff_light_juju_ripe(540, 550)
-# P(Juju | Ripe)
-p_juju_given_ripe = (p_juju * p_juju_ripe) / ((p_juju * p_juju_ripe) + (p_mongo * p_mongo_ripe) + (p_chakava * p_chakava_ripe))
-print("P(Juju | Ripe) =", p_juju_given_ripe)
-# Mongo
-p_540to550_given_ripe_mongo = cdf_diff_light_mongo_ripe(540, 550)
-p_mongo_given_ripe = (p_mongo * p_mongo_ripe) / ((p_juju * p_juju_ripe) + (p_mongo * p_mongo_ripe) + (p_chakava * p_chakava_ripe))
-# Chakava
-p_540to550_given_ripe_chakava = cdf_diff_light_chakava_ripe(540, 550)
-p_chakava_given_ripe = (p_chakava * p_chakava_ripe) / ((p_juju * p_juju_ripe) + (p_mongo * p_mongo_ripe) + (p_chakava * p_chakava_ripe))
+Goal:
+    Compute P(Ripe | W in [540,550]) using Bayes' rule:
 
-# P(Ripe) = P(Ripe | Juju) * P(Juju) + P(Ripe | Mongo) * P(Mongo) + P(Ripe | Chakava) * P(Chakava)
+        P(Ripe | W) = P(W | Ripe) * P(Ripe) / P(W)
+
+    where
+        P(W | Ripe) = sum_over_types P(W | Ripe, type) * P(type | Ripe)
+        P(W | Unripe) = sum_over_types P(W | Unripe, type) * P(type | Unripe)
+
+    and
+        P(type | Ripe) = P(type) * P(Ripe | type) / P(Ripe)     (by Bayes / definition of conditional)
+        P(Ripe) = sum_over_types P(type) * P(Ripe | type)
+"""
+
+# ---------------------------
+# Step 0: helper CDF-difference functions already defined above:
+#   cdf_diff_light_... (take interval a, b and return P(a < W < b) for that (type, ripe/unripe))
+# ---------------------------
+
+
+# ---------------------------
+# Step 1: compute marginal prior probability of "Ripe"
+# P(Ripe) = sum_type P(type) * P(Ripe | type)
+# ---------------------------
 p_ripe = (p_juju * p_juju_ripe) + (p_mongo * p_mongo_ripe) + (p_chakava * p_chakava_ripe)
+p_unripe = 1.0 - p_ripe
+
 print("P(Ripe) =", p_ripe)
+print("P(Unripe) =", p_unripe)
+print()
 
-# Combining to find P(Wavelength(540-550) | Ripe)
-p_540to550_given_ripe = (p_540to550_given_ripe_juju * p_juju_given_ripe) + (p_540to550_given_ripe_mongo * p_mongo_given_ripe) + (p_540to550_given_ripe_chakava * p_chakava_given_ripe)
-print("P(Wavelength(540-550) | Ripe) =", p_540to550_given_ripe)
 
-# Finding P(Wavelength(540-550)) via marginalization
-# P(Wavelength(540-550)) = P(Wavelength(540-550) | Ripe) * P(Ripe) + P(Wavelength(540-550) | Unripe) * P(Unripe)
-# We already have P(Wavelength(540-550) | Ripe) and P(Ripe), now we need P(Wavelength(540-550) | Unripe)
-# Finding P(Wavelength(540-550) | Unripe) = P(Wavelength(540-550) | Unripe, Juju) * P(Juju | Unripe) + P(Wavelength(540-550) | Unripe, Mongo) * P(Mongo | Unripe) + P(Wavelength(540-550) | Unripe, Chakava) * P(Chakava | Unripe)
-# Juju
+# ---------------------------
+# Step 2: compute P(type | Ripe) for each fruit type
+# P(type | Ripe) = P(type) * P(Ripe | type) / P(Ripe)
+# These are the weights when combining the per-type likelihoods given "Ripe"
+# ---------------------------
+p_juju_given_ripe = (p_juju * p_juju_ripe) / p_ripe
+p_mongo_given_ripe = (p_mongo * p_mongo_ripe) / p_ripe
+p_chakava_given_ripe = (p_chakava * p_chakava_ripe) / p_ripe
+
+print("P(Juju | Ripe) =", p_juju_given_ripe)
+print("P(Mongo | Ripe) =", p_mongo_given_ripe)
+print("P(Chakava | Ripe) =", p_chakava_given_ripe)
+print()
+
+
+# ---------------------------
+# Step 3: compute likelihood of the observed interval [540,550] given Ripe
+# P(W in [540,550] | Ripe) = sum_type P(W in [540,550] | Ripe, type) * P(type | Ripe)
+# ---------------------------
+p_540to550_given_ripe_juju = cdf_diff_light_juju_ripe(540, 550)
+p_540to550_given_ripe_mongo = cdf_diff_light_mongo_ripe(540, 550)
+p_540to550_given_ripe_chakava = cdf_diff_light_chakava_ripe(540, 550)
+
+p_540to550_given_ripe = (
+        p_540to550_given_ripe_juju * p_juju_given_ripe
+        + p_540to550_given_ripe_mongo * p_mongo_given_ripe
+        + p_540to550_given_ripe_chakava * p_chakava_given_ripe
+)
+
+print("P([540,550] | Ripe) =", p_540to550_given_ripe)
+print()
+
+
+# ---------------------------
+# Step 4: compute P(type | Unripe) for each fruit type
+# P(type | Unripe) = P(type) * P(Unripe | type) / P(Unripe)
+# These are the weights when combining the per-type likelihoods given "Unripe"
+# ---------------------------
+p_juju_given_unripe = (p_juju * (1 - p_juju_ripe)) / ( (p_juju * (1 - p_juju_ripe)) + (p_mongo * (1 - p_mongo_ripe)) + (p_chakava * (1 - p_chakava_ripe)) )
+p_mongo_given_unripe = (p_mongo * (1 - p_mongo_ripe)) / ( (p_juju * (1 - p_juju_ripe)) + (p_mongo * (1 - p_mongo_ripe)) + (p_chakava * (1 - p_chakava_ripe)) )
+p_chakava_given_unripe = (p_chakava * (1 - p_chakava_ripe)) / ( (p_juju * (1 - p_juju_ripe)) + (p_mongo * (1 - p_mongo_ripe)) + (p_chakava * (1 - p_chakava_ripe)) )
+
+print("P(Juju | Unripe) =", p_juju_given_unripe)
+print("P(Mongo | Unripe) =", p_mongo_given_unripe)
+print("P(Chakava | Unripe) =", p_chakava_given_unripe)
+print()
+
+
+# ---------------------------
+# Step 5: compute likelihood of interval [540,550] given Unripe
+# P(W in [540,550] | Unripe) = sum_type P(W in [540,550] | Unripe, type) * P(type | Unripe)
+# ---------------------------
 p_540to550_given_unripe_juju = cdf_diff_light_juju_unripe(540, 550)
-p_juju_given_unripe = (p_juju * (1 - p_juju_ripe)) / ((p_juju * (1 - p_juju_ripe)) + (p_mongo * (1 - p_mongo_ripe)) + (p_chakava * (1 - p_chakava_ripe)))
-# Mongo
 p_540to550_given_unripe_mongo = cdf_diff_light_mongo_unripe(540, 550)
-p_mongo_given_unripe = (p_mongo * (1 - p_mongo_ripe)) / ((p_juju * (1 - p_juju_ripe)) + (p_mongo * (1 - p_mongo_ripe)) + (p_chakava * (1 - p_chakava_ripe)))
-# Chakava
 p_540to550_given_unripe_chakava = cdf_diff_light_chakava_unripe(540, 550)
-p_chakava_given_unripe = (p_chakava * (1 - p_chakava_ripe)) / ((p_juju * (1 - p_juju_ripe)) + (p_mongo * (1 - p_mongo_ripe)) + (p_chakava * (1 - p_chakava_ripe)))
+
+p_540to550_given_unripe = (
+        p_540to550_given_unripe_juju * p_juju_given_unripe
+        + p_540to550_given_unripe_mongo * p_mongo_given_unripe
+        + p_540to550_given_unripe_chakava * p_chakava_given_unripe
+)
+
+print("P([540,550] | Unripe) =", p_540to550_given_unripe)
+print()
 
 
-p_unripe = 1 - p_ripe
-# Combining to find P(Wavelength(540-550) | Unripe)
-p_540to550_given_unripe = (p_540to550_given_unripe_juju * p_juju_given_unripe) + (p_540to550_given_unripe_mongo * p_mongo_given_unripe) + (p_540to550_given_unripe_chakava * p_chakava_given_unripe)
-
-# Finally, P(Wavelength(540-550))
+# ---------------------------
+# Step 6: marginal likelihood P(W in [540,550])
+# P(W) = P(W | Ripe)*P(Ripe) + P(W | Unripe)*P(Unripe)
+# ---------------------------
 p_540to550 = (p_540to550_given_ripe * p_ripe) + (p_540to550_given_unripe * p_unripe)
 
-# Finding P(Ripe | Wavelength(540-550)), the final answer
-p_ripe_given_540to550 = (p_540to550_given_ripe * p_ripe) / p_540to550
-print("P(Ripe | Wavelength(540-550)) =", p_ripe_given_540to550)
+print("P([540,550]) =", p_540to550)
+print()
 
-# %%
+
+# ---------------------------
+# Step 7: final posterior via Bayes' rule
+# P(Ripe | W) = P(W | Ripe) * P(Ripe) / P(W)
+# ---------------------------
+p_ripe_given_540to550 = (p_540to550_given_ripe * p_ripe) / p_540to550
+
+print("P(Ripe | W in [540,550]) =", p_ripe_given_540to550)
+# ---------------------------
+# end
+# ---------------------------
+
+# %% 

@@ -145,7 +145,6 @@ p_light_juju_ripe_std = 0.050 * 1000
 p_light_juju_unripe = 0.500 * 1000
 p_light_juju_unripe_std = 0.050 * 1000
 
-
 p_mongo = 0.5
 p_mongo_ripe = 0.8
 p_light_mongo_ripe = 0.580 * 1000
@@ -160,19 +159,27 @@ p_light_chakava_ripe_std = 0.100 * 1000
 p_light_chakava_unripe = 0.550 * 1000
 p_light_chakava_unripe_std = 0.100 * 1000
 
+cdf_diff_light_juju_ripe = lambda a, b: scipy.stats.norm.cdf(b, p_light_juju_ripe, p_light_juju_ripe_std) - scipy.stats.norm.cdf(a, p_light_juju_ripe, p_light_juju_ripe_std)
+cdf_diff_light_juju_unripe = lambda a, b: scipy.stats.norm.cdf(b, p_light_juju_unripe, p_light_juju_unripe_std) - scipy.stats.norm.cdf(a, p_light_juju_unripe, p_light_juju_unripe_std)
+cdf_diff_light_mongo_ripe = lambda a, b: scipy.stats.norm.cdf(b, p_light_mongo_ripe, p_light_mongo_ripe_std) - scipy.stats.norm.cdf(a, p_light_mongo_ripe, p_light_mongo_ripe_std)
+cdf_diff_light_mongo_unripe = lambda a, b: scipy.stats.norm.cdf(b, p_light_mongo_unripe, p_light_mongo_unripe_std) - scipy.stats.norm.cdf(a, p_light_mongo_unripe, p_light_mongo_unripe_std)
+cdf_diff_light_chakava_ripe = lambda a, b: scipy.stats.norm.cdf(b, p_light_chakava_ripe, p_light_chakava_ripe_std) - scipy.stats.norm.cdf(a, p_light_chakava_ripe, p_light_chakava_ripe_std)
+cdf_diff_light_chakava_unripe = lambda a, b: scipy.stats.norm.cdf(b, p_light_chakava_unripe, p_light_chakava_unripe_std) - scipy.stats.norm.cdf(a, p_light_chakava_unripe, p_light_chakava_unripe_std)
+
+
 # P(Ripe | Wavelength(540-550)) = P(Wavelength(540-550) | Ripe) * P(Ripe) / P(Wavelength(540-550))
 
 # Finding P(Wavelength(540-550) | Ripe) = P(Wavelength(540-550) | Ripe, Juju) * P(Juju | Ripe) + P(Wavelength(540-550) | Ripe, Mongo) * P(Mongo | Ripe) + P(Wavelength(540-550) | Ripe, Chakava) * P(Chakava | Ripe)
 # Juju, P(Wavelength(540-550) | Ripe, Juju)
-p_540to550_given_ripe_juju = scipy.stats.norm.cdf(550, p_light_juju_ripe, p_light_juju_ripe_std) - scipy.stats.norm.cdf(540, p_light_juju_ripe, p_light_juju_ripe_std)
+p_540to550_given_ripe_juju = cdf_diff_light_juju_ripe(540, 550)
 # P(Juju | Ripe)
 p_juju_given_ripe = (p_juju * p_juju_ripe) / ((p_juju * p_juju_ripe) + (p_mongo * p_mongo_ripe) + (p_chakava * p_chakava_ripe))
 print("P(Juju | Ripe) =", p_juju_given_ripe)
 # Mongo
-p_540to550_given_ripe_mongo = scipy.stats.norm.cdf(550, p_light_mongo_ripe, p_light_mongo_ripe_std) - scipy.stats.norm.cdf(540, p_light_mongo_ripe, p_light_mongo_ripe_std)
+p_540to550_given_ripe_mongo = cdf_diff_light_mongo_ripe(540, 550)
 p_mongo_given_ripe = (p_mongo * p_mongo_ripe) / ((p_juju * p_juju_ripe) + (p_mongo * p_mongo_ripe) + (p_chakava * p_chakava_ripe))
 # Chakava
-p_540to550_given_ripe_chakava = scipy.stats.norm.cdf(550, p_light_chakava_ripe, p_light_chakava_ripe_std) - scipy.stats.norm.cdf(540, p_light_chakava_ripe, p_light_chakava_ripe_std)
+p_540to550_given_ripe_chakava = cdf_diff_light_chakava_ripe(540, 550)
 p_chakava_given_ripe = (p_chakava * p_chakava_ripe) / ((p_juju * p_juju_ripe) + (p_mongo * p_mongo_ripe) + (p_chakava * p_chakava_ripe))
 
 # P(Ripe) = P(Ripe | Juju) * P(Juju) + P(Ripe | Mongo) * P(Mongo) + P(Ripe | Chakava) * P(Chakava)
@@ -188,13 +195,13 @@ print("P(Wavelength(540-550) | Ripe) =", p_540to550_given_ripe)
 # We already have P(Wavelength(540-550) | Ripe) and P(Ripe), now we need P(Wavelength(540-550) | Unripe)
 # Finding P(Wavelength(540-550) | Unripe) = P(Wavelength(540-550) | Unripe, Juju) * P(Juju | Unripe) + P(Wavelength(540-550) | Unripe, Mongo) * P(Mongo | Unripe) + P(Wavelength(540-550) | Unripe, Chakava) * P(Chakava | Unripe)
 # Juju
-p_540to550_given_unripe_juju = scipy.stats.norm.cdf(550, p_light_juju_unripe, p_light_juju_unripe_std) - scipy.stats.norm.cdf(540, p_light_juju_unripe, p_light_juju_unripe_std)
+p_540to550_given_unripe_juju = cdf_diff_light_juju_unripe(540, 550)
 p_juju_given_unripe = (p_juju * (1 - p_juju_ripe)) / ((p_juju * (1 - p_juju_ripe)) + (p_mongo * (1 - p_mongo_ripe)) + (p_chakava * (1 - p_chakava_ripe)))
 # Mongo
-p_540to550_given_unripe_mongo = scipy.stats.norm.cdf(550, p_light_mongo_unripe, p_light_mongo_unripe_std) - scipy.stats.norm.cdf(540, p_light_mongo_unripe, p_light_mongo_unripe_std)
+p_540to550_given_unripe_mongo = cdf_diff_light_mongo_unripe(540, 550)
 p_mongo_given_unripe = (p_mongo * (1 - p_mongo_ripe)) / ((p_juju * (1 - p_juju_ripe)) + (p_mongo * (1 - p_mongo_ripe)) + (p_chakava * (1 - p_chakava_ripe)))
 # Chakava
-p_540to550_given_unripe_chakava = scipy.stats.norm.cdf(550, p_light_chakava_unripe, p_light_chakava_unripe_std) - scipy.stats.norm.cdf(540, p_light_chakava_unripe, p_light_chakava_unripe_std)
+p_540to550_given_unripe_chakava = cdf_diff_light_chakava_unripe(540, 550)
 p_chakava_given_unripe = (p_chakava * (1 - p_chakava_ripe)) / ((p_juju * (1 - p_juju_ripe)) + (p_mongo * (1 - p_mongo_ripe)) + (p_chakava * (1 - p_chakava_ripe)))
 
 

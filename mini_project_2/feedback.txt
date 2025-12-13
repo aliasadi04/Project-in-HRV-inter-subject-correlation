@@ -1,1 +1,2 @@
-Well-working code and correct interpretation. I can only think of very minor  improvements such as a better documentation of the cross-validation loops
+Well-working code and correct interpretation. I can only think of very minor  
+improvements such as a better documentation of the cross-validation loops
